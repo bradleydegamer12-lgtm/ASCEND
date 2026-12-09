@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050308" id="metaTheme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ASCEND — Anime Fitness App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ BASE ============ */
+:root{
+  --radius:18px; --radius-sm:12px;
+  --common:#8A93A5; --uncommon:#3FCF6E; --rare:#3B82F6; --epic:#A855F7; --legendary:#F59E0B;
+}
+/* ---- NIGHT ---- */
+body[data-mode="night"]{
+  --bg:#050308; --bg2:#0C0718; --ink:#F3EFFF; --muted:#9B8CC4;
+  --accent:#A855F7; --accent2:#D8B4FE; --surface:rgba(255,255,255,.05); --surface-solid:#120B22;
+  --line:rgba(255,255,255,.10); --chip:rgba(255,255,255,.09); --track:rgba(255,255,255,.11);
+  --glow:rgba(168,85,247,.38); --veil:rgba(5,3,8,.9); --speed:rgba(168,85,247,.10);
+  --shadow:0 18px 44px rgba(0,0,0,.5); --btn-text:#fff;
+}
+/* ---- DAY ---- */
+body[data-mode="day"]{
+  --bg:#F4F1FA; --bg2:#E9E2F7; --ink:#1A1226; --muted:#78669B;
+  --accent:#7C3AED; --accent2:#B26BFF; --surface:#FFFFFF; --surface-solid:#FFFFFF;
+  --line:rgba(26,18,38,.11); --chip:rgba(26,18,38,.07); --track:rgba(26,18,38,.10);
+  --glow:rgba(124,58,237,.22); --veil:rgba(244,241,250,.92); --speed:rgba(124,58,237,.08);
+  --shadow:0 18px 44px rgba(76,29,149,.14); --btn-text:#fff;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--ink);
+  min-height:100vh;overflow-x:hidden;transition:background .55s ease,color .55s ease;
+}
+h1,h2,h3,.display{font-family:'Archivo Black',sans-serif;letter-spacing:-.02em}
+button{font-family:inherit}
+
+/* ============ AMBIENT ============ */
+.ambient{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.speed-lines{
+  position:absolute;inset:-20%;
+  background:repeating-linear-gradient(115deg,transparent 0 46px,var(--speed) 46px 48px);
+  transform:rotate(-4deg);animation:drift 22s linear infinite;
+}
+@keyframes drift{to{transform:rotate(-4deg) translateY(-160px)}}
+.orb{position:absolute;width:540px;height:540px;border-radius:50%;filter:blur(96px);opacity:.34}
+.orb-a{background:var(--accent);top:-230px;right:-190px}
+.orb-b{background:var(--accent2);bottom:-270px;left:-210px;opacity:.22}
+.watermark{
+  position:absolute;bottom:2vh;left:50%;transform:translateX(-50%);
+  font-family:'Archivo Black',sans-serif;font-size:clamp(64px,15vw,210px);
+  color:transparent;-webkit-text-stroke:1.5px var(--line);white-space:nowrap;letter-spacing:.05em;
+}
+
+/* ============ SHELL ============ */
+.app{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:20px 18px 120px}
+
+.brandbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{
+  width:46px;height:46px;border-radius:14px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 35%,#2A1548,#08040F);
+  border:1px solid var(--line);box-shadow:0 10px 28px var(--glow);flex-shrink:0;
+}
+.brand-mark img{width:100%;height:100%;object-fit:cover;display:block}
+.brand-mark svg{width:78%;height:78%}
+.brand-name{font-family:'Archivo Black',sans-serif;font-size:21px;line-height:1;letter-spacing:.06em}
+.brand-name span{color:var(--accent)}
+.brand-sub{font-size:9.5px;letter-spacing:.32em;color:var(--muted);text-transform:uppercase;margin-top:4px}
+
+.mode-toggle{
+  display:flex;align-items:center;gap:9px;padding:5px;border-radius:100px;
+  background:var(--surface);border:1px solid var(--line);cursor:pointer;transition:.25s;
+}
+.mode-toggle:hover{border-color:var(--accent)}
+.mt-icon{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;transition:.35s}
+.mt-icon svg{width:15px;height:15px}
+.mt-icon.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--btn-text);box-shadow:0 5px 16px var(--glow)}
+
+/* ============ XP CARD ============ */
+.xp-card{
+  position:relative;border-radius:var(--radius);padding:22px;overflow:hidden;
+  background:linear-gradient(150deg,var(--surface),var(--bg2));border:1px solid var(--line);
+  margin-bottom:16px;box-shadow:var(--shadow);
+}
+.xp-card::after{
+  content:"";position:absolute;top:-62%;right:-28%;width:72%;height:224%;
+  background:linear-gradient(100deg,transparent,var(--glow),transparent);transform:rotate(18deg);opacity:.6;
+}
+.xp-top{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.level-ring{
+  --pct:0;width:92px;height:92px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;
+  background:conic-gradient(var(--accent) calc(var(--pct)*1%),var(--track) 0);transition:background .6s ease;
+  box-shadow:0 0 32px var(--glow);
+}
+.level-ring .inner{
+  width:76px;height:76px;border-radius:50%;background:var(--bg);display:grid;place-items:center;line-height:1;
+}
+.level-ring .lv-label{font-size:9px;letter-spacing:.22em;color:var(--muted)}
+.level-ring .lv-num{font-family:'Archivo Black',sans-serif;font-size:29px;color:var(--accent)}
+.xp-meta{flex:1;min-width:0}
+.xp-meta .tag{
+  display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--accent);background:var(--glow);padding:5px 11px;border-radius:100px;
+}
+.xp-title{font-family:'Archivo Black',sans-serif;font-size:22px;margin:9px 0 4px}
+.xp-sub{font-size:12.5px;color:var(--muted);line-height:1.5}
+.bar-wrap{margin-top:18px;position:relative;z-index:1}
+.bar-head{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600}
+.bar-head b{color:var(--ink)}
+.bar{height:12px;border-radius:100px;background:var(--track);overflow:hidden}
+.bar-fill{
+  height:100%;width:0;border-radius:100px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 20px var(--glow);
+  transition:width .7s cubic-bezier(.22,1,.36,1);position:relative;
+}
+.bar-fill::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  transform:translateX(-100%);animation:sheen 2.8s ease-in-out infinite;
+}
+@keyframes sheen{55%,100%{transform:translateX(220%)}}
+.next-unlock{
+  margin-top:16px;display:flex;align-items:center;gap:12px;position:relative;z-index:1;
+  background:var(--chip);border:1px dashed var(--line);border-radius:var(--radius-sm);padding:11px 13px;
+}
+.next-unlock .nu-thumb{width:44px;height:44px;border-radius:11px;overflow:hidden;flex-shrink:0;background:var(--bg);border:1px solid var(--line)}
+.next-unlock .nu-thumb svg{width:100%;height:100%;transform:scale(1.35) translateY(8%)}
+.nu-text{font-size:11px;color:var(--muted);line-height:1.45}
+.nu-text b{display:block;color:var(--ink);font-size:13px;font-family:'Archivo Black',sans-serif;letter-spacing:0}
+
+/* ============ STAT STRIP ============ */
+.stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:26px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 12px;transition:.25s}
+.stat:hover{transform:translateY(-3px);border-color:var(--accent)}
+.stat .s-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--glow);margin-bottom:9px}
+.stat .s-icon svg{width:14px;height:14px}
+.stat .s-val{font-family:'Archivo Black',sans-serif;font-size:19px;line-height:1}
+.stat .s-lab{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+
+/* ============ SECTION HEADS ============ */
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;margin:30px 0 14px}
+.sec-head h2{font-size:17px;text-transform:uppercase;display:flex;align-items:center;gap:9px}
+.sec-head h2::before{content:"";width:5px;height:19px;border-radius:4px;background:linear-gradient(var(--accent),var(--accent2))}
+.sec-head .link{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);cursor:pointer}
+
+/* ============ FIGHTER CARD ============ */
+.fighter-card{
+  position:relative;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  background:linear-gradient(160deg,var(--surface),var(--bg2));border:1px solid var(--line);padding:18px;display:flex;gap:16px;
+}
+.fighter-card .slash{
+  position:absolute;top:-40%;right:-15%;width:46%;height:190%;
+  background:linear-gradient(180deg,var(--glow),transparent);transform:rotate(22deg);
+}
+.fc-art{
+  width:134px;flex-shrink:0;border-radius:var(--radius-sm);overflow:hidden;
+  background:radial-gradient(circle at 50% 30%,var(--glow),var(--bg) 70%);border:1px solid var(--line);position:relative;
+}
+.fc-art svg{width:100%;display:block}
+.fc-body{flex:1;min-width:0;position:relative;z-index:1}
+.rarity-chip{
+  display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:700;letter-spacing:.18em;
+  text-transform:uppercase;padding:5px 10px;border-radius:100px;background:var(--chip);border:1px solid var(--line);
+}
+.rarity-chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+.fc-name{font-family:'Archivo Black',sans-serif;font-size:21px;margin:9px 0 2px;line-height:1.05}
+.fc-title{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.fc-stats{margin-top:13px;display:grid;gap:8px}
+.fc-stat{display:grid;grid-template-columns:38px 1fr 26px;align-items:center;gap:9px;font-size:9.5px;letter-spacing:.13em;color:var(--muted);text-transform:uppercase;font-weight:700}
+.mini-bar{height:6px;border-radius:100px;background:var(--track);overflow:hidden}
+.mini-bar i{display:block;height:100%;border-radius:100px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .8s ease}
+.fc-stat em{font-style:normal;color:var(--ink);text-align:right;font-size:11px}
+.move-tag{
+  margin-top:13px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;
+  background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--muted);
+}
+.move-tag b{color:var(--accent2);font-family:'Archivo Black',sans-serif;font-size:10.5px;letter-spacing:.08em}
+.evo-track{display:flex;align-items:center;gap:6px;margin-top:13px}
+.evo-step{flex:1;display:flex;flex-direction:column;gap:6px}
+.evo-step .pip{height:5px;border-radius:100px;background:var(--track);position:relative;overflow:hidden}
+.evo-step.done .pip{background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 12px var(--glow)}
+.evo-step span{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.evo-step.done span{color:var(--ink)}
+.form-tag{
+  margin-top:11px;font-size:9.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--accent2);display:flex;align-items:center;gap:7px;
+}
+.form-tag::before{content:"";width:16px;height:2px;background:var(--accent2);border-radius:2px}
+
+/* ============ TASKS ============ */
+.quest{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px}
+.task{display:flex;align-items:center;gap:11px;padding:13px 11px;border-radius:var(--radius-sm);transition:.22s;user-select:none}
+.task:hover{background:var(--chip)}
+.task+.task{border-top:1px solid var(--line)}
+.check\boxed{
+  width:24px;height:24px;border-radius:8px;border:2px solid var(--line);flex-shrink:0;
+  display:grid;place-items:center;transition:.22s;cursor:pointer;
+}
+.checkbox svg{width:12px;height:12px;opacity:0;transform:scale(.5);transition:.22s}
+.task.done .check\boxed{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 4px 16px var(--glow)}
+.task.done .checkbox svg{opacity:1;transform:scale(1)}
+.task.done .t-name{text-decoration:line-through;opacity:.5}
+.t-info{flex:1;min-width:0;cursor:pointer}
+.t-name{font-weight:700;font-size:13.5px;transition:.22s}
+.t-sets{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* play button — pulsing ring so it's obviously "the guided one" */
+.t-play{
+  width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--chip);
+  color:var(--accent);display:grid;place-items:center;cursor:pointer;flex-shrink:0;transition:.22s;position:relative;
+}
+.t-play::after{
+  content:"";position:absolute;inset:-4px;border-radius:14px;border:1.6px solid var(--accent);
+  opacity:.55;animation:playPulse 2.3s ease-out infinite;
+}
+@keyframes playPulse{0%{transform:scale(.82);opacity:.6}72%{transform:scale(1.3);opacity:0}100%{opacity:0}}
+.t-play:hover{background:var(--accent);color:var(--btn-text);transform:scale(1.08);box-shadow:0 6px 18px var(--glow)}
+.t-play:hover::after{animation-play-state:paused;opacity:0}
+.t-play svg{width:13px;height:13px}
+.t-xp{font-family:'Archivo Black',sans-serif;font-size:11.5px;color:var(--accent2);background:var(--chip);padding:6px 10px;border-radius:9px;letter-spacing:.03em}
+.quest-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 0;
+  padding:14px 16px;border-radius:var(--radius-sm);background:linear-gradient(120deg,var(--glow),transparent);border:1px solid var(--line);
+}
+.quest-foot .qf-l{font-size:11px;color:var(--muted);line-height:1.5}
+.quest-foot .qf-l b{display:block;font-family:'Archivo Black',sans-serif;color:var(--ink);font-size:14px}
+.claim-btn{
+  border:0;cursor:pointer;font-family:'Archivo Black',sans-serif;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--btn-text);padding:13px 18px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 9px 24px var(--glow);transition:.22s;white-space:nowrap;
+}
+.claim-btn:hover{transform:translateY(-2px) scale(1.02)}
+.claim-btn:active{transform:scale(.96)}
+.claim-btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* ============ ROSTER ============ */
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.char{
+  position:relative;border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);transition:.28s;box-shadow:var(--shadow);
+}
+.char:hover{transform:translateY(-5px);border-color:var(--rc,var(--accent))}
+.char .c-art{position:relative;background:radial-gradient(circle at 50% 25%,var(--glow),var(--bg) 72%);overflow:hidden}
+.char .c-art svg{width:100%;display:block}
+.char .c-info{padding:11px 12px 13px}
+.char .c-name{font-family:'Archivo Black',sans-serif;font-size:13.5px;line-height:1.15}
+.char .c-title{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-top:4px;font-weight:700}
+.char .c-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.rar-tag{font-size:8.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.lv-tag{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--muted);background:var(--chip);padding:4px 8px;border-radius:100px}
+.char.locked{filter:grayscale(.85);opacity:.6}
+.char.locked .c-art svg{filter:blur(1.5px)}
+.lock-veil{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,transparent,rgba(5,3,8,.66))}
+.lock-veil .lock-badge{
+  display:flex;align-items:center;gap:7px;background:rgba(10,6,18,.82);backdrop-filter:blur(6px);
+  border:1px solid var(--line);padding:8px 12px;border-radius:100px;
+  font-size:9.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#fff;
+}
+.lock-veil svg{width:12px;height:12px}
+.char.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 16px 38px var(--glow)}
+.now-tag{
+  position:absolute;top:9px;left:9px;z-index:2;font-size:8px;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;background:var(--accent);color:#fff;padding:4px 8px;border-radius:100px;
+}
+
+/* ============ WEEK ============ */
+.week-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.week-bars{display:flex;align-items:flex-end;gap:9px;height:104px;margin-top:6px}
+.wb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;height:100%}
+.wb i{width:100%;border-radius:8px 8px 4px 4px;display:block;background:linear-gradient(180deg,var(--accent),var(--track));transition:height .8s cubic-bezier(.22,1,.36,1)}
+.wb.today i{background:linear-gradient(180deg,var(--accent2),var(--accent));box-shadow:0 0 18px var(--glow)}
+.wb span{font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+.wb.today span{color:var(--ink)}
+
+/* ============ APPEARANCE ============ */
+.appearance{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ap-card{
+  cursor:pointer;border-radius:var(--radius-sm);padding:16px 14px;border:2px solid transparent;
+  background:var(--surface);transition:.28s;position:relative;overflow:hidden;
+}
+.ap-card:hover{transform:translateY(-4px)}
+.ap-card.active{border-color:var(--accent);box-shadow:0 14px 34px var(--glow)}
+.ap-visual{height:66px;border-radius:11px;margin-bottom:11px;position:relative;overflow:hidden}
+.ap-visual.night{background:radial-gradient(circle at 72% 26%,#A855F7 0%,#2A1548 34%,#050308 78%)}
+.ap-visual.night::after{content:"";position:absolute;top:12px;left:14px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 34% 32%,#fff,#D8B4FE 55%,transparent 72%)}
+.ap-visual.day{background:radial-gradient(circle at 72% 26%,#FFE9A8 0%,#E9D9FF 40%,#F4F1FA 82%)}
+.ap-visual.day::after{content:"";position:absolute;top:12px;left:14px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 40% 36%,#fff,#F5D26B 62%,transparent 76%)}
+.ap-name{font-family:'Archivo Black',sans-serif;font-size:13px}
+.ap-desc{font-size:10px;color:var(--muted);margin-top:4px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+
+/* ============ EXERCISE DEMO (animated guide) ============ */
+.demo-panel{
+  display:flex;gap:13px;align-items:stretch;background:var(--chip);
+  border:1px solid var(--line);border-radius:16px;padding:11px;margin:15px 0 2px;
+}
+.demo-stage{
+  width:136px;flex-shrink:0;border-radius:12px;overflow:hidden;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 45%,var(--glow),transparent 74%);
+  border:1px solid var(--line);transition:opacity .35s ease,filter .35s ease;
+}
+.demo-stage.resting{opacity:.42;filter:saturate(.5)}
+.demo-svg{width:100%;height:120px;display:block}
+.demo-svg .d-line{fill:none;stroke:var(--accent2);stroke-width:8.5;stroke-linecap:round;stroke-linejoin:round}
+.demo-svg .d-head{fill:var(--accent2)}
+.demo-svg .d-ground{stroke:var(--line);stroke-width:3.5;stroke-linecap:round}
+.demo-svg .d-guide{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:5 7;opacity:.5;stroke-linecap:round}
+  .demo-svg .d-arrow{fill:none;stroke:var(--accent);stroke-width:3;opacity:.5;stroke-linecap:round;stroke-linejoin:round}
+.demo-svg .d-streak{fill:none;stroke:var(--accent);stroke-width:4.5;stroke-linecap:round;opacity:.7}
+.demo-svg .d-glow{filter:drop-shadow(0 0 8px var(--glow))}
+.demo-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.demo-tag{font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.demo-cues{margin-top:8px;display:grid;gap:6px}
+.demo-cue{display:flex;gap:8px;font-size:11px;line-height:1.38;color:var(--muted)}
+.demo-cue i{
+  font-style:normal;width:15px;height:15px;flex-shrink:0;border-radius:5px;display:grid;place-items:center;
+  background:var(--glow);color:var(--accent2);font-size:8.5px;font-weight:700;
+}
+.demo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:9px}
+.demo-chips span{
+  font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);padding:5px 9px;border-radius:100px;
+}
+
+/* ============ TIMER SHEET ============ */
+.sheet{position:fixed;inset:0;z-index:55;display:none;align-items:flex-end;justify-content:center;background:var(--veil);backdrop-filter:blur(9px)}
+.sheet.open{display:flex;animation:fade .28s ease}
+.sheet-card{
+  width:100%;max-width:440px;border-radius:26px 26px 0 0;padding:14px 20px 28px;
+  background:linear-gradient(170deg,var(--surface-solid),var(--bg2));border:1px solid var(--line);border-bottom:0;
+  animation:slideUp .38s cubic-bezier(.22,1,.36,1);max-height:94vh;overflow-y:auto;
+}
+@keyframes slideUp{from{transform:translateY(70px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.sheet-grip{width:46px;height:5px;border-radius:100px;background:var(--track);margin:0 auto 16px}
+.ts-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ts-phase{font-size:10px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}
+.ts-name{font-family:'Archivo Black',sans-serif;font-size:21px;margin-top:5px;line-height:1.1}
+.ts-ring{position:relative;width:178px;height:178px;margin:12px auto 4px}
+.ts-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ts-ring .ring-bg{fill:none;stroke:var(--track);stroke-width:11}
+.ts-ring .ring-fg{fill:none;stroke:url(#ringGrad);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .95s linear}
+.ts-ring.prep .ring-fg{stroke:url(#ringGrad2)}
+.ts-time{position:absolute;inset:0;display:grid;place-items:center;line-height:1}
+.ts-time .big{font-family:'Archivo Black',sans-serif;font-size:41px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.ts-time .small{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+.ts-rounds{display:flex;gap:7px;justify-content:center;margin:12px 0 18px}
+.ts-rounds i{width:26px;height:5px;border-radius:100px;background:var(--track);transition:.3s}
+.ts-rounds i.on{background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 12px var(--glow)}
+.ts-controls{display:flex;align-items:center;justify-content:center;gap:16px}
+.tc-btn{
+  width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--chip);
+  color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:.22s;
+}
+.tc-btn:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tc-btn.main{
+  width:72px;height:72px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--btn-text);
+  border:0;box-shadow:0 12px 32px var(--glow);
+}
+.tc-btn.main:hover{transform:scale(1.06)}
+.tc-btn svg{width:19px;height:19px}
+.tc-btn.main svg{width:25px;height:25px}
+
+/* ============ LEVEL UP MODAL ============ */
+.modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:var(--veil);backdrop-filter:blur(12px);overflow:hidden}
+.modal.open{display:grid;animation:fade .35s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-slash{
+  position:absolute;width:180%;height:88px;left:-40%;
+  background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);
+  transform:rotate(-14deg) scaleX(0);opacity:.85;
+}
+.modal.open .modal-slash{animation:slashIn .55s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes slashIn{to{transform:rotate(-14deg) scaleX(1)}}
+.modal-inner{position:relative;text-align:center;padding:24px;max-width:360px;width:100%}
+.lu-label{
+  font-family:'Archivo Black',sans-serif;font-size:clamp(38px,11vw,62px);line-height:.92;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:pop .55s cubic-bezier(.22,1.4,.36,1) .18s both;
+}
+@keyframes pop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+.lu-level{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.lu-level b{color:var(--ink);font-family:'Archivo Black',sans-serif;font-size:17px;letter-spacing:.02em}
+.unlock-\boxed{
+  margin:22px auto 0;border-radius:var(--radius);overflow:hidden;position:relative;border:1px solid var(--line);
+  background:radial-gradient(circle at 50% 22%,var(--glow),var(--bg) 72%);
+  animation:pop .55s cubic-bezier(.22,1.4,.36,1) .32s both;
+}
+.unlock-box svg{width:210px;display:block;margin:0 auto}
+.unlock-meta{padding:0 18px 20px}
+.unlock-meta .um-name{font-family:'Archivo Black',sans-serif;font-size:21px}
+.unlock-meta .um-title{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-top:5px;font-weight:700}
+.modal-btn{
+  margin-top:22px;border:0;cursor:pointer;font-family:'Archivo Black',sans-serif;font-size:12px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--btn-text);padding:16px 34px;border-radius:14px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 12px 34px var(--glow);
+  animation:pop .5s ease .45s both;transition:.2s;
+}
+.modal-btn:hover{transform:translateY(-3px)}
+.spark{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent2);opacity:.9}
+
+.xp-toast{
+  position:fixed;left:50%;top:22%;transform:translate(-50%,0);z-index:70;pointer-events:none;
+  font-family:'Archivo Black',sans-serif;font-size:22px;color:var(--accent2);text-shadow:0 0 22px var(--glow);
+  animation:floatUp 1.1s ease forwards;
+}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,14px) scale(.8)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-64px) scale(1.12)}}
+
+.foot-note{margin-top:34px;text-align:center;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);line-height:2}
+.foot-note b{color:var(--accent)}
+
+@media (max-width:380px){
+  .fighter-card{flex-direction:column}
+  .fc-art{width:100%}
+  .demo-stage{width:112px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.12s!important}
+}
+</style>
+</head>
+<body data-mode="night">
+
+<div class="ambient">
+  <div class="speed-lines"></div>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="watermark">ASCEND</div>
+</div>
+
+<main class="app">
+
+  <div class="brandbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="logo.png" alt="ASCEND logo" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <svg viewBox="0 0 200 200" style="display:none" xmlns="http://www.w3.org/2000/svg" aria-label="ASCEND crystal logo">
+          <defs>
+            <linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F0E0FF"/><stop offset="45%" stop-color="#B57BFF"/><stop offset="100%" stop-color="#6D28D9"/>
+            </linearGradient>
+            <linearGradient id="lgB" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity=".92"/><stop offset="100%" stop-color="#A855F7" stop-opacity=".25"/>
+            </linearGradient>
+            <filter id="lgGlow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <g filter="url(#lgGlow)">
+            <path d="M100 12 L172 188 L136 188 L122 146 L78 146 L64 188 L28 188 Z" fill="url(#lgA)" opacity=".92"/>
+            <path d="M100 12 L122 146 L100 104 Z" fill="url(#lgB)" opacity=".75"/>
+            <path d="M100 12 L78 146 L100 104 Z" fill="#4C1D95" opacity=".72"/>
+            <path d="M78 146 L122 146 L136 188 L64 188 Z" fill="#2E1065" opacity=".85"/>
+            <path d="M28 188 L172 188" stroke="#E9D5FF" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+            <path d="M42 62 L52 46 L58 64 Z" fill="#C4B5FD" opacity=".8"/>
+            <path d="M150 44 L160 28 L164 50 Z" fill="#C4B5FD" opacity=".7"/>
+            <path d="M170 122 L182 110 L178 130 Z" fill="#A855F7" opacity=".7"/>
+            <path d="M22 122 L32 112 L28 132 Z" fill="#A855F7" opacity=".6"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">ASCEND</div>
+        <div class="brand-sub">Train · Rise · Unlock</div>
+      </div>
+    </div>
+    <div class="mode-toggle" id="modeToggle" title="Night / Day">
+      <div class="mt-icon active" id="mtNight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      </div>
+      <div class="mt-icon" id="mtDay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- XP / LEVEL -->
+  <section class="xp-card">
+    <div class="xp-top">
+      <div class="level-ring" id="levelRing">
+        <div class="inner">
+          <div class="lv-label">LEVEL</div>
+          <div class="lv-num" id="lvNum">4</div>
+        </div>
+      </div>
+      <div class="xp-meta">
+        <div class="tag">
+          <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <span id="rankName">Bronze Tier</span>
+        </div>
+        <div class="xp-title">Keep the streak alive</div>
+        <div class="xp-sub">Every set you log feeds your fighter. Miss a day and the energy fades.</div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-head"><span>XP TO NEXT LEVEL</span><b><span id="xpNow">130</span> / <span id="xpNeed">220</span> XP</b></div>
+      <div class="bar"><div class="bar-fill" id="xpBar"></div></div>
+    </div>
+
+    <div class="next-unlock">
+      <div class="nu-thumb" id="nuThumb"></div>
+      <div class="nu-text">
+        <b id="nuName">Mizuki · Tide Dancer</b>
+        Next fighter unlocks at <span id="nuLevel">Lv. 5</span> — keep grinding
+      </div>
+    </div>
+  </section>
+
+  <!-- STAT STRIP -->
+  <div class="stat-strip">
+    <div class="stat">
+      <div class="s-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M12 3c2 4-1 5 0 7 1.5 3 5 2 5 6a5 5 0 0 1-10 0c0-3 2-4 2-7 0-2.5 2-4 3-6z"/></svg></div>
+      <div class="s-val" id="streakVal">12</div>
+      <div class="s-lab">Day Streak</div>
+    </div>
+    <div class="stat">
+      <div class="s-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2.2" stroke-linecap="round"><path d="m4 20 6-16 4 9 2-4 4 11z"/></svg></div>
+      <div class="s-val" id="powerVal">1,240</div>
+      <div class="s-lab">Power Score</div>
+    </div>
+    <div class="stat">
+      <div class="s-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"><path d="M12 21s-7-4.4-7-10a7 7 0 0 1 14 0c0 5.6-7 10-7 10z"/><circle cx="12" cy="11" r="2.6"/></svg></div>
+      <div class="s-val" id="unlockedVal">1/8</div>
+      <div class="s-lab">Fighters</div>
+    </div>
+  </div>
+
+  <!-- ACTIVE FIGHTER -->
+  <div class="sec-head">
+    <h2>Active Fighter</h2>
+    <div class="link" id="cycleBtn">Cycle →</div>
+  </div>
+  <section class="fighter-card">
+    <div class="slash"></div>
+    <div class="fc-art" id="fcArt"></div>
+    <div class="fc-body">
+      <div class="rarity-chip" id="fcRarity"><span class="dot"></span><span>Common</span></div>
+      <div class="fc-name" id="fcName">Kaien</div>
+      <div class="fc-title" id="fcTitle">The Ember Rookie</div>
+      <div class="form-tag" id="fcForm">Form I · Base</div>
+      <div class="fc-stats" id="fcStats"></div>
+      <div class="evo-track" id="evoTrack"></div>
+      <div class="move-tag"><b>SIGNATURE</b><span id="fcMove">Cinder Rush</span></div>
+    </div>
+  </section>
+
+  <!-- TRAINING -->
+  <div class="sec-head">
+    <h2>Today's Training</h2>
+    <div class="link" id="resetBtn">Reset</div>
+  </div>
+  <div class="quest" id="questList"></div>
+  <div class="quest-foot">
+    <div class="qf-l">
+      <b id="questProgress">0 / 5 complete</b>
+      Tap ▶ for the animated guide + timer
+    </div>
+    <button class="claim-btn" id="claimBtn" disabled>Claim +120 XP</button>
+  </div>
+
+  <!-- ROSTER -->
+  <div class="sec-head">
+    <h2>Fighter Roster</h2>
+    <div class="link">8 Total</div>
+  </div>
+  <div class="roster" id="roster"></div>
+
+  <!-- WEEK -->
+  <div class="sec-head">
+    <h2>Weekly Arc</h2>
+    <div class="link">+18% vs last</div>
+  </div>
+  <div class="week-card">
+    <div class="week-bars">
+      <div class="wb"><i data-h="42%"></i><span>MON</span></div>
+      <div class="wb"><i data-h="66%"></i><span>TUE</span></div>
+      <div class="wb"><i data-h="30%"></i><span>WED</span></div>
+      <div class="wb"><i data-h="78%"></i><span>THU</span></div>
+      <div class="wb"><i data-h="55%"></i><span>FRI</span></div>
+      <div class="wb"><i data-h="88%"></i><span>SAT</span></div>
+      <div class="wb today"><i data-h="35%"></i><span>SUN</span></div>
+    </div>
+  </div>
+
+  <!-- APPEARANCE -->
+  <div class="sec-head">
+    <h2>Appearance</h2>
+    <div class="link">Night / Day</div>
+  </div>
+  <div class="appearance" id="appearance">
+    <div class="ap-card active" data-mode="night">
+      <div class="ap-visual night"></div>
+      <div class="ap-name">Night</div>
+      <div class="ap-desc">Crystal violet on black</div>
+    </div>
+    <div class="ap-card" data-mode="day">
+      <div class="ap-visual day"></div>
+      <div class="ap-name">Day</div>
+      <div class="ap-desc">Lavender light mode</div>
+    </div>
+  </div>
+
+  <div class="foot-note">
+    <b>ASCEND</b> — prototype build 0.3<br>
+    Original fighter IP · Crystal logo artwork · No licensed characters
+  </div>
+</main>
+
+<!-- ===== GUIDED WORKOUT SHEET ===== -->
+<div class="sheet" id="timerSheet">
+  <div class="sheet-card">
+    <div class="sheet-grip"></div>
+    <div class="ts-head">
+      <div>
+        <div class="ts-phase" id="tsPhase">Get ready · Round 1 / 3</div>
+        <div class="ts-name" id="tsName">Power Squats</div>
+      </div>
+      <button class="tc-btn" id="tsClose" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <!-- animated form guide -->
+    <div class="demo-panel">
+      <div class="demo-stage" id="demoStage"></div>
+      <div class="demo-info">
+        <div class="demo-tag" id="demoTag">Watch the motion</div>
+        <div class="demo-cues" id="demoCues"></div>
+        <div class="demo-chips">
+          <span id="demoMuscles">Quads · glutes</span>
+          <span id="demoTempo">2 sec down</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ts-ring prep" id="tsRing">
+      <svg viewBox="0 0 222 222">
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--accent)"/><stop offset="100%" stop-color="var(--accent2)"/>
+          </linearGradient>
+          <linearGradient id="ringGrad2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--accent2)"/><stop offset="100%" stop-color="var(--accent)"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-bg" cx="111" cy="111" r="96"/>
+        <circle class="ring-fg" id="ringFg" cx="111" cy="111" r="96" stroke-dasharray="603.2" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ts-time">
+        <div>
+          <div class="big" id="tsTime">00:03</div>
+          <div class="small" id="tsHint">Watch the motion</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ts-rounds" id="tsRounds"></div>
+
+    <div class="ts-controls">
+      <button class="tc-btn" id="tsReset" title="Restart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+      <button class="tc-btn main" id="tsPlay" title="Start / Pause">
+        <svg id="tsPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19.5 12 7 19.5z"/></svg>
+      </button>
+      <button class="tc-btn" id="tsSkip" title="Skip phase">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LEVEL UP MODAL ===== -->
+<div class="modal" id="modal">
+  <div class="modal-slash"></div>
+  <div class="modal-inner">
+    <div class="lu-label">LEVEL<br>UP</div>
+    <div class="lu-level">You are now <b id="modalLevel">Lv. 5</b></div>
+    <div class="unlock-box" id="unlockBox">
+      <div id="modalArt"></div>
+      <div class="unlock-meta">
+        <div class="um-name" id="modalName">Mizuki</div>
+        <div class="um-title" id="modalTitle">Tide Dancer · Uncommon</div>
+      </div>
+    </div>
+    <button class="modal-btn" id="modalBtn">Continue Training</button>
+  </div>
+</div>
+
+<script>
+/* ================= ROSTER (original IP) ================= */
+const CHARACTERS = [
+  { id:'kaien', name:'Kaien', title:'The Ember Rookie', rarity:'Common', rc:'var(--common)',
+    unlock:1, element:'Fire', move:'Cinder Rush', power:220, hue:'#FF6B35', helm:'spikes', weapon:'fists',
+    stats:{STR:52,AGI:58,END:44,FOC:38} },
+  { id:'mizuki', name:'Mizuki', title:'Tide Dancer', rarity:'Uncommon', rc:'var(--uncommon)',
+    unlock:5, element:'Water', move:'Tidal Crescent', power:410, hue:'#2ED3FF', helm:'hood', weapon:'dual',
+    stats:{STR:48,AGI:74,END:56,FOC:62} },
+  { id:'volt', name:'Volt', title:'Storm Runner', rarity:'Rare', rc:'var(--rare)',
+    unlock:8, element:'Lightning', move:'Thunder Step', power:640, hue:'#FFD23F', helm:'visor', weapon:'spear',
+    stats:{STR:62,AGI:88,END:54,FOC:70} },
+  { id:'sora', name:'Sora', title:'Wind Blade', rarity:'Rare', rc:'var(--rare)',
+    unlock:12, element:'Wind', move:'Gale Sever', power:720, hue:'#7CF5A6', helm:'mask', weapon:'katana',
+    stats:{STR:66,AGI:92,END:58,FOC:76} },
+  { id:'ryoko', name:'Ryoko', title:'Crimson Fang', rarity:'Epic', rc:'var(--epic)',
+    unlock:16, element:'Beast', move:'Feral Onslaught', power:980, hue:'#FF3D6E', helm:'horns', weapon:'claws',
+    stats:{STR:88,AGI:80,END:72,FOC:60} },
+  { id:'noctis', name:'Noctis', title:'Void Walker', rarity:'Epic', rc:'var(--epic)',
+    unlock:25, element:'Shadow', move:'Eclipse Rend', power:1240, hue:'#8B5CF6', helm:'hood2', weapon:'scythe',
+    stats:{STR:82,AGI:86,END:74,FOC:94} },
+  { id:'astra', name:'Astra', title:'Star Forger', rarity:'Legendary', rc:'var(--legendary)',
+    unlock:35, element:'Cosmic', move:'Nova Collapse', power:1580, hue:'#FFB020', helm:'halo', weapon:'staff',
+    stats:{STR:90,AGI:88,END:86,FOC:98} },
+  { id:'shirogane', name:'Shirogane', title:'Dragon Prime', rarity:'Legendary', rc:'var(--legendary)',
+    unlock:50, element:'Dragon', move:'Infinite Ascent', power:2100, hue:'#F5F7FF', helm:'crest', weapon:'greatsword',
+    stats:{STR:99,AGI:94,END:97,FOC:92} }
+];
+const FORMS = ['Base','Awakened','Transcendent'];
+
+const TASKS = [
+  { id:'t1', name:'Dynamic Warm-Up', sets:'Jumping jacks · 3 rounds', xp:15, rounds:3, work:40, rest:15, demo:'jacks' },
+  { id:'t2', name:'Power Squats', sets:'4 rounds · controlled tempo', xp:25, rounds:4, work:45, rest:20, demo:'squat' },
+  { id:'t3', name:'Push-Up Ladder', sets:'3 rounds · chest to floor', xp:20, rounds:3, work:40, rest:20, demo:'pushup' },
+  { id:'t4', name:'Core Hold', sets:'Plank · 3 rounds', xp:20, rounds:3, work:60, rest:20, demo:'plank' },
+  { id:'t5', name:'Finisher: Shadow Boxing', sets:'5 rounds · full speed', xp:30, rounds:5, work:60, rest:20, demo:'box' }
+];
+
+/* ================= EXERCISE GUIDE DATA ================= */
+const DEMO = {
+  jacks: {
+    cues:['Stand tall, feet together, arms at your sides','Jump — feet out wide, arms swing overhead','Land soft, then jump straight back in'],
+    muscles:'Full body · warm-up', tempo:'Steady rhythm'
+  },
+  squat: {
+    cues:['Feet shoulder-width, toes turned slightly out','Sit your hips back and down, chest tall','Drive through your heels to stand tall'],
+    muscles:'Quads · glutes · core', tempo:'2 sec down · 1 sec up'
+  },
+  pushup: {
+    cues:['Hands under shoulders, body in one straight line','Lower until your chest is near the floor','Press up — don’t lock the elbows'],
+    muscles:'Chest · triceps · core', tempo:'2 sec down · 1 sec up'
+  },
+  plank: {
+    cues:['Forearms under elbows, feet hip-width apart','Squeeze glutes and brace your abs','Keep hips level — breathe, don’t hold your breath'],
+    muscles:'Core · shoulders · back', tempo:'Hold steady'
+  },
+  box: {
+    cues:['Hands up by your chin, light on your feet','Throw from the shoulder, extend fully','Snap the hand back to guard each time'],
+    muscles:'Shoulders · arms · cardio', tempo:'Fast hands · rotate hips'
+  }
+};
+
+/* --- SMIL helper: smooth ping-pong motion for one SVG group --- */
+function at(type, values, dur, splines){
+  return `<animateTransform attributeName="transform" type="${type}" values="${values}"
+    keyTimes="0;0.5;1" dur="${dur}" repeatCount="indefinite" calcMode="spline"
+    keySplines="${splines || '.42 0 .58 1;.42 0 .58 1'}"/>`;
+}
+
+const FIG = {
+  /* 1 — jumping jacks: arms & legs open wide, figure hops off the floor */
+  jacks: () => `
+  <svg class="demo-svg" viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg" aria-label="Jumping jacks demo">
+    <line class="d-ground" x1="18" y1="128" x2="162" y2="128"/>
+    <g class="d-glow">
+      ${at('translate','0 0;0 -8;0 0','1.7s')}
+      <g>${at('rotate','0 83 52;118 83 52;0 83 52','1.7s')}<path class="d-line" d="M83 52 L77 72 L73 92"/></g>
+      <g>${at('rotate','0 97 52;-118 97 52;0 97 52','1.7s')}<path class="d-line" d="M97 52 L103 72 L107 92"/></g>
+      <g>${at('rotate','0 86 88;32 86 88;0 86 88','1.7s')}<path class="d-line" d="M86 88 L82 110 L80 128"/></g>
+      <g>${at('rotate','0 94 88;-32 94 88;0 94 88','1.7s')}<path class="d-line" d="M94 88 L98 110 L100 128"/></g>
+      <path class="d-line" d="M90 46 L90 88"/>
+      <circle class="d-head" cx="90" cy="32" r="12"/>
+    </g>
+  </svg>`,
+
+  /* 2 — squats: hips drop, knees track out over the toes, feet stay planted */
+  squat: () => `
+  <svg class="demo-svg" viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg" aria-label="Squat demo">
+    <line class="d-ground" x1="18" y1="128" x2="162" y2="128"/>
+    <path class="d-arrow" d="M148 98 L148 118 M142 111 L148 119 L154 111"/>
+    <g class="d-glow">
+      <path class="d-line" d="M87 88 L78 110 L78 128">
+        <animate attributeName="d" values="M87 88 L78 110 L78 128;M87 100 L71 117 L78 128;M87 88 L78 110 L78 128"
+          keyTimes="0;0.5;1" dur="2.1s" repeatCount="indefinite" calcMode="spline"
+          keySplines=".45 0 .55 1;.45 0 .55 1"/>
+      </path>
+      <path class="d-line" d="M93 88 L102 110 L102 128">
+        <animate attributeName="d" values="M93 88 L102 110 L102 128;M93 100 L109 117 L102 128;M93 88 L102 110 L102 128"
+          keyTimes="0;0.5;1" dur="2.1s" repeatCount="indefinite" calcMode="spline"
+          keySplines=".45 0 .55 1;.45 0 .55 1"/>
+      </path>
+      <g>
+        ${at('translate','0 0;0 12;0 0','2.1s')}
+        <g>
+          ${at('rotate','0 90 88;8 90 88;0 90 88','2.1s')}
+          <path class="d-line" d="M90 46 L90 88"/>
+          <circle class="d-head" cx="90" cy="32" r="12"/>
+          <g>${at('rotate','0 84 56;62 84 56;0 84 56','2.1s')}<path class="d-line" d="M84 56 L78 74 L75 92"/></g>
+          <g>${at('rotate','0 96 56;-62 96 56;0 96 56','2.1s')}<path class="d-line" d="M96 56 L102 74 L105 92"/></g>
+        </g>
+      </g>
+    </g>
+  </svg>`,
+
+  /* 3 — push-up ladder: body lowers in one straight line, elbows bend, hands & toes stay put */
+  pushup: () => `
+  <svg class="demo-svg" viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg" aria-label="Push-up demo">
+    <line class="d-ground" x1="14" y1="120" x2="166" y2="120"/>
+    <path class="d-arrow" d="M172 84 L172 110 M166 90 L172 82 L178 90 M166 104 L172 112 L178 104"/>
+    <g class="d-glow">
+      <g>
+        ${at('translate','0 0;0 14;0 0','2.3s')}
+        <path class="d-line" d="M68 74 L118 88"/>
+        <path class="d-line" d="M118 88 L148 104 L156 120"/>
+        <circle class="d-head" cx="58" cy="68" r="11"/>
+      </g>
+      <path class="d-line" d="M68 74 L58 98 L56 120">
+        <animate attributeName="d" values="M68 74 L58 98 L56 120;M68 88 L46 100 L56 120;M68 74 L58 98 L56 120"
+          keyTimes="0;0.5;1" dur="2.3s" repeatCount="indefinite" calcMode="spline"
+          keySplines=".45 0 .55 1;.45 0 .55 1"/>
+      </path>
+    </g>
+  </svg>`,
+
+  /* 4 — plank: held steady, gentle breathing, dashed spine guide */
+  plank: () => `
+  <svg class="demo-svg" viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg" aria-label="Plank demo">
+    <line class="d-ground" x1="14" y1="118" x2="166" y2="118"/>
+    <path class="d-guide" d="M62 52 L162 112"/>
+    <circle class="d-streak" cx="112" cy="88" r="9" opacity=".4">
+      <animate attributeName="r" values="7;19;7" dur="3.2s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values=".6;0;.6" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+    <g class="d-glow">
+      ${at('translate','0 0;0 3;0 0','3.2s','.5 0 .5 1;.5 0 .5 1')}
+      <path class="d-line" d="M74 66 L124 82"/>
+      <path class="d-line" d="M124 82 L152 98 L160 112"/>
+      <path class="d-line" d="M78 68 L70 92 L74 118"/>
+      <path class="d-line" d="M78 68 L86 96 L88 118" opacity=".55"/>
+      <circle class="d-head" cx="60" cy="56" r="11"/>
+    </g>
+  </svg>`,
+
+  /* 5 — shadow boxing: punch snaps out from the guard and returns */
+  box: () => `
+  <svg class="demo-svg" viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg" aria-label="Shadow boxing demo">
+    <line class="d-ground" x1="14" y1="124" x2="166" y2="124"/>
+    <path class="d-streak" d="M124 34 A34 34 0 0 1 124 82" opacity=".25">
+      <animate attributeName="opacity" values=".9;0;.9" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+    <g class="d-glow">
+      ${at('translate','0 0;0 -4;0 0','1.2s')}
+      <path class="d-line" d="M78 52 L94 90"/>
+      <path class="d-line" d="M94 90 L118 112 L132 120"/>
+      <path class="d-line" d="M94 90 L68 110 L48 120"/>
+      <path class="d-line" d="M80 58 L70 44 L82 34" opacity=".6"/>
+      <path class="d-line" d="M82 58 L112 60 L136 58">
+        <animate attributeName="d" values="M82 58 L112 60 L136 58;M82 58 L96 46 L82 34;M82 58 L112 60 L136 58"
+          keyTimes="0;0.5;1" dur="1.2s" repeatCount="indefinite" calcMode="spline"
+          keySplines=".3 0 .7 1;.3 0 .7 1"/>
+      </path>
+      <circle class="d-head" cx="68" cy="36" r="12"/>
+    </g>
+  </svg>`
+};
+};
+
+function renderDemo(taskId, phase){
+  const t = TASKS.find(x => x.id === taskId);
+  const d = DEMO[t.demo];
+  $('#demoStage').innerHTML = FIG[t.demo]();
+  $('#demoStage').classList.toggle('resting', phase === 'rest');
+  $('#demoTag').textContent =
+    phase === 'prep' ? 'Watch the motion' :
+    phase === 'rest' ? 'Rest — reset your form' : 'Do it like this';
+  $('#demoCues').innerHTML = d.cues.map((c, i) =>
+    `<div class="demo-cue"><i>${i + 1}</i><span>${c}</span></div>`).join('');
+  $('#demoMuscles').textContent = d.muscles;
+  $('#demoTempo').textContent = d.tempo;
+}
+
+/* ================= PORTRAIT GENERATOR ================= */
+function portrait(c, uid, form){
+  const u = uid || c.id;
+  const f = form || 0;
+  const eyeY = 112;
+  const gear = {
+    spikes:  `<path d="M70 78 L82 42 L92 70 L100 34 L110 70 L122 44 L132 80 Z" fill="${c.hue}" opacity=".9"/>
+              <path d="M78 92 Q100 76 122 92 L118 104 Q100 94 82 104 Z" fill="#12101C"/>`,
+    hood:    `<path d="M62 120 Q60 62 100 56 Q140 62 138 120 L128 128 Q126 84 100 80 Q74 84 72 128 Z" fill="#141222"/>
+              <path d="M62 120 Q60 62 100 56 Q140 62 138 120" fill="none" stroke="${c.hue}" stroke-width="3"/>`,
+    visor:   `<rect x="70" y="100" width="60" height="17" rx="6" fill="#100E1A"/>
+              <rect x="74" y="105" width="52" height="7" rx="3.5" fill="${c.hue}"/>
+              <path d="M74 88 L126 88 L132 100 L68 100 Z" fill="#161327"/>
+              <path d="M84 72 L116 72 L122 88 L78 88 Z" fill="#1B1730"/>`,
+    mask:    `<path d="M74 96 L126 96 L120 132 L100 142 L80 132 Z" fill="#171426"/>
+              <path d="M74 96 L126 96 L122 108 L78 108 Z" fill="${c.hue}" opacity=".85"/>
+              <path d="M100 112 L100 138" stroke="${c.hue}" stroke-width="3"/>
+              <path d="M86 74 L114 74 L122 96 L78 96 Z" fill="#1C1830"/>`,
+    horns:   `<path d="M66 96 Q46 66 58 42 Q70 66 82 82 Z" fill="${c.hue}"/>
+              <path d="M134 96 Q154 66 142 42 Q130 66 118 82 Z" fill="${c.hue}"/>
+              <path d="M74 88 Q100 72 126 88 L122 100 Q100 88 78 100 Z" fill="#141122"/>`,
+    hood2:   `<path d="M60 128 Q56 58 100 50 Q144 58 140 128 L126 122 Q124 78 100 74 Q76 78 74 122 Z" fill="#120F20"/>
+              <path d="M72 104 Q100 84 128 104 L124 122 Q100 106 76 122 Z" fill="#08060F"/>
+              <path d="M84 112 L116 112" stroke="${c.hue}" stroke-width="4" stroke-linecap="round"/>`,
+    halo:    `<ellipse cx="100" cy="52" rx="34" ry="9" fill="none" stroke="${c.hue}" stroke-width="4" opacity=".95"/>
+              <ellipse cx="100" cy="52" rx="34" ry="9" fill="none" stroke="#fff" stroke-width="1.4" opacity=".7"/>
+              <path d="M76 82 Q100 68 124 82 L120 96 Q100 86 80 96 Z" fill="#1A1526"/>`,
+    crest:   `<path d="M100 28 L112 62 L136 54 L124 84 L142 104 L112 100 L100 130 L88 100 L58 104 L76 84 L64 54 L88 62 Z" fill="${c.hue}" opacity=".92"/>
+              <path d="M78 88 Q100 74 122 88 L118 100 Q100 90 82 100 Z" fill="#151223"/>`
+  }[c.helm];
+
+  const weapon = {
+    fists:      `<circle cx="52" cy="168" r="17" fill="${c.hue}" opacity=".85"/><circle cx="148" cy="168" r="17" fill="${c.hue}" opacity=".85"/>`,
+    dual:       `<path d="M30 190 L74 128" stroke="${c.hue}" stroke-width="9" stroke-linecap="round"/><path d="M170 190 L126 128" stroke="${c.hue}" stroke-width="9" stroke-linecap="round"/>`,
+    spear:      `<path d="M46 208 L150 74" stroke="${c.hue}" stroke-width="7" stroke-linecap="round"/><path d="M150 74 L162 52 L142 62 Z" fill="${c.hue}"/>`,
+    katana:     `<path d="M28 202 L164 66" stroke="${c.hue}" stroke-width="8" stroke-linecap="round"/><path d="M52 178 L66 192" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8"/>`,
+    claws:      `<path d="M34 176 L26 138 M48 174 L44 132 M166 176 L174 138 M152 174 L156 132" stroke="${c.hue}" stroke-width="8" stroke-linecap="round"/>`,
+    scythe:     `<path d="M44 212 L150 62" stroke="${c.hue}" stroke-width="7" stroke-linecap="round"/><path d="M150 62 Q182 78 158 112 Q150 82 128 76 Z" fill="${c.hue}" opacity=".9"/>`,
+    staff:      `<path d="M60 212 L144 60" stroke="${c.hue}" stroke-width="7" stroke-linecap="round"/><circle cx="150" cy="52" r="16" fill="${c.hue}" opacity=".35"/><circle cx="150" cy="52" r="8" fill="${c.hue}"/>`,
+    greatsword: `<path d="M100 32 L116 62 L112 190 L88 190 L84 62 Z" fill="${c.hue}" opacity=".92"/><path d="M72 186 L128 186" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".65"/>`
+  }[c.weapon];
+
+  const evolution = f > 0 ? `
+    <circle cx="100" cy="98" r="${58 + f*10}" fill="none" stroke="${c.hue}" stroke-width="${1 + f*0.6}" opacity=".5"/>
+    <path d="M100 22 L104 40 L100 52 L96 40 Z" fill="${c.hue}" opacity="${0.35 + f*0.3}"/>
+    <path d="M32 98 L48 92 L36 106 Z" fill="${c.hue}" opacity="${0.25 + f*0.25}"/>
+    <path d="M168 98 L152 92 L164 106 Z" fill="${c.hue}" opacity="${0.25 + f*0.25}"/>` : '';
+
+  return `
+  <svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg" aria-label="${c.name} portrait">
+    <defs>
+      <radialGradient id="au-${u}" cx="50%" cy="34%" r="62%">
+        <stop offset="0%" stop-color="${c.hue}" stop-opacity="${0.5 + f*0.12}"/>
+        <stop offset="62%" stop-color="${c.hue}" stop-opacity=".12"/>
+        <stop offset="100%" stop-color="${c.hue}" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="bd-${u}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#221C36"/><stop offset="100%" stop-color="#0C0A16"/>
+      </linearGradient>
+    </defs>
+    <rect width="200" height="220" fill="#0A0813"/>
+    <circle cx="100" cy="98" r="88" fill="url(#au-${u})"/>
+    <circle cx="100" cy="98" r="70" fill="none" stroke="${c.hue}" stroke-width="1.2" opacity=".38"/>
+    <circle cx="100" cy="98" r="84" fill="none" stroke="${c.hue}" stroke-width="1" opacity=".18"/>
+    ${evolution}
+    ${weapon}
+    <path d="M36 220 C36 172 62 152 100 152 C138 152 164 172 164 220 Z" fill="url(#bd-${u})"/>
+    <path d="M36 220 C36 172 62 152 100 152 C138 152 164 172 164 220" fill="none" stroke="${c.hue}" stroke-width="2" opacity=".5"/>
+    <circle cx="100" cy="112" r="38" fill="url(#bd-${u})"/>
+    ${gear}
+    <path d="M83 ${eyeY} L96 ${eyeY-4}" stroke="${c.hue}" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M117 ${eyeY} L104 ${eyeY-4}" stroke="${c.hue}" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M83 ${eyeY} L96 ${eyeY-4}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+    <path d="M117 ${eyeY} L104 ${eyeY-4}" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+    <path d="M100 152 L100 176" stroke="${c.hue}" stroke-width="2.5" opacity=".45"/>
+  </svg>`;
+}
+
+/* ================= STATE ================= */
+const state = {
+  level: 4, xp: 130, xpNeed: 220, streak: 12,
+  done: new Set(), bonusClaimed: false, activeChar: 'kaien', mode: 'night'
+};
+const $ = (s) => document.querySelector(s);
+
+/* ================= XP / LEVEL ================= */
+function xpNeededFor(level){ return 120 + level * 25; }
+function formIndexFor(c){
+  if(state.level >= c.unlock + 25) return 2;
+  if(state.level >= c.unlock + 10) return 1;
+  return 0;
+}
+
+function renderXP(){
+  const pct = Math.min(100, (state.xp / state.xpNeed) * 100);
+  $('#xpBar').style.width = pct + '%';
+  $('#levelRing').style.setProperty('--pct', pct);
+  $('#xpNow').textContent = state.xp;
+  $('#xpNeed').textContent = state.xpNeed;
+  $('#lvNum').textContent = state.level;
+
+  const ranks = ['Bronze Tier','Silver Tier','Gold Tier','Platinum Tier','Diamond Tier','Mythic Tier'];
+  $('#rankName').textContent = ranks[Math.min(ranks.length - 1, Math.floor(state.level / 10))];
+
+  const next = CHARACTERS.find(c => c.unlock > state.level);
+  if(next){
+    $('#nuThumb').innerHTML = portrait(next, 'nu');
+    $('#nuName').textContent = `${next.name} · ${next.title}`;
+    $('#nuLevel').textContent = `Lv. ${next.unlock}`;
+    $('.next-unlock').style.display = 'flex';
+  } else {
+    $('.next-unlock').style.display = 'none';
+  }
+
+  $('#unlockedVal').textContent = `${CHARACTERS.filter(c => c.unlock <= state.level).length}/8`;
+  $('#streakVal').textContent = state.streak;
+  $('#powerVal').textContent = CHARACTERS.filter(c => c.unlock <= state.level)
+    .reduce((a, c) => a + c.power, 0).toLocaleString();
+}
+
+function addXP(amount, sourceEl){
+  state.xp += amount;
+  if(sourceEl){
+    const toast = document.createElement('div');
+    toast.className = 'xp-toast';
+    toast.textContent = `+${amount} XP`;
+    const r = sourceEl.getBoundingClientRect();
+    toast.style.left = Math.min(window.innerWidth - 60, r.right - 20) + 'px';
+    toast.style.top = r.top + 'px';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 1150);
+  }
+  let leveled = false;
+  while(state.xp >= state.xpNeed){
+    state.xp -= state.xpNeed;
+    state.level += 1;
+    state.xpNeed = xpNeededFor(state.level);
+    leveled = true;
+  }
+  renderXP(); renderFighter(); renderRoster();
+  if(leveled) triggerLevelUp();
+}
+
+function triggerLevelUp(){
+  const unlocked = CHARACTERS.find(c => c.unlock === state.level);
+  $('#modalLevel').textContent = `Lv. ${state.level}`;
+  const box = $('#unlockBox');
+
+  if(unlocked){
+    box.style.display = 'block';
+    $('#modalArt').innerHTML = portrait(unlocked, 'modal', 1);
+    $('#modalName').textContent = unlocked.name;
+    $('#modalTitle').textContent = `${unlocked.title} · ${unlocked.rarity}`;
+    state.activeChar = unlocked.id;
+    renderFighter(); renderRoster();
+  } else {
+    box.style.display = 'none';
+  }
+
+  const modal = $('#modal');
+  modal.classList.remove('open');
+  void modal.offsetWidth;
+  modal.classList.add('open');
+
+  for(let i = 0; i < 16; i++){
+    const s = document.createElement('div');
+    s.className = 'spark';
+    s.style.left = (20 + Math.random() * 60) + '%';
+    s.style.top = (25 + Math.random() * 50) + '%';
+    s.style.background = Math.random() > .5 ? 'var(--accent)' : 'var(--accent2)';
+    s.animate([
+      { transform:'translate(0,0) scale(1)', opacity:1 },
+      { transform:`translate(${(Math.random()-.5)*300}px, ${(Math.random()-.5)*300}px) scale(0)`, opacity:0 }
+    ], { duration: 900 + Math.random()*700, easing:'cubic-bezier(.22,1,.36,1)', fill:'forwards' });
+    modal.appendChild(s);
+    setTimeout(() => s.remove(), 1800);
+  }
+}
+
+/* ================= TASKS ================= */
+function renderTasks(){
+  $('#questList').innerHTML = TASKS.map(t => `
+    <div class="task ${state.done.has(t.id) ? 'done' : ''}" data-id="${t.id}">
+      <div class="checkbox" data-check="${t.id}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>
+      </div>
+      <div class="t-info" data-check="${t.id}">
+        <div class="t-name">${t.name}</div>
+        <div class="t-sets">${t.sets} · ${t.rounds} rounds · ${t.work}s work / ${t.rest}s rest</div>
+      </div>
+      <div class="t-play" data-timer="${t.id}" title="Start guided demo">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19.5 12 7 19.5z"/></svg>
+      </div>
+      <div class="t-xp">+${t.xp} XP</div>
+    </div>
+  `).join('');
+
+  $('#questProgress').textContent = `${state.done.size} / ${TASKS.length} complete`;
+  const allDone = state.done.size === TASKS.length;
+  const btn = $('#claimBtn');
+  btn.disabled = !allDone || state.bonusClaimed;
+  btn.textContent = state.bonusClaimed ? 'Chest Claimed' : 'Claim +120 XP';
+}
+
+$('#questList').addEventListener('click', (e) => {
+  const timerBtn = e.target.closest('[data-timer]');
+  if(timerBtn){ openTimer(timerBtn.dataset.timer); return; }
+
+  const target = e.target.closest('[data-check]');
+  if(!target) return;
+  const id = target.dataset.check;
+  const task = TASKS.find(t => t.id === id);
+
+  if(state.done.has(id)){
+    state.done.delete(id);
+    state.xp = Math.max(0, state.xp - task.xp);
+    renderXP(); renderTasks();
+    return;
+  }
+  state.done.add(id);
+  addXP(task.xp, target.closest('.task').querySelector('.t-xp'));
+  renderTasks();
+});
+
+$('#resetBtn').addEventListener('click', () => {
+  state.done.clear();
+  state.bonusClaimed = false;
+  renderTasks();
+});
+
+$('#claimBtn').addEventListener('click', (e) => {
+  if(state.bonusClaimed) return;
+  state.bonusClaimed = true;
+  state.streak += 1;
+  addXP(120, e.currentTarget);
+  renderTasks();
+});
+
+/* ================= FIGHTER CARD ================= */
+function renderFighter(){
+  const c = CHARACTERS.find(x => x.id === state.activeChar);
+  const fi = formIndexFor(c);
+
+  $('#fcArt').innerHTML = portrait(c, 'fc', fi);
+  $('#fcName').textContent = c.name;
+  $('#fcTitle').textContent = c.title;
+  $('#fcMove').textContent = c.move;
+  $('#fcForm').textContent = `Form ${['I','II','III'][fi]} · ${FORMS[fi]}`;
+
+  const rar = $('#fcRarity');
+  rar.style.color = c.rc;
+  rar.innerHTML = `<span class="dot"></span><span style="color:var(--ink)">${c.rarity} · ${c.element}</span>`;
+
+  $('#fcStats').innerHTML = Object.entries(c.stats).map(([k, v]) => {
+    const boosted = Math.min(99, v + fi * 6);
+    return `
+      <div class="fc-stat">
+        <span>${k}</span>
+        <div class="mini-bar"><i data-w="${boosted}"></i></div>
+        <em>${boosted}</em>
+      </div>`;
+  }).join('');
+
+  $('#evoTrack').innerHTML = FORMS.map((f, i) => `
+    <div class="evo-step ${i <= fi ? 'done' : ''}">
+      <div class="pip"></div><span>${f}</span>
+    </div>
+  `).join('');
+
+  requestAnimationFrame(() => {
+    document.querySelectorAll('#fcStats i').forEach(i => i.style.width = i.dataset.w + '%');
+  });
+}
+
+$('#cycleBtn').addEventListener('click', () => {
+  const pool = CHARACTERS.filter(c => c.unlock <= state.level);
+  const idx = pool.findIndex(c => c.id === state.activeChar);
+  state.activeChar = pool[(idx + 1) % pool.length].id;
+  renderFighter();
+});
+
+/* ================= ROSTER ================= */
+function renderRoster(){
+  $('#roster').innerHTML = CHARACTERS.map(c => {
+    const locked = c.unlock > state.level;
+    const current = c.id === state.activeChar && !locked;
+    return `
+      <div class="char ${locked ? 'locked' : ''} ${current ? 'current' : ''}"
+           style="--rc:${c.rc};--glow:${c.hue}33" data-id="${c.id}">
+        ${current ? '<div class="now-tag">Active</div>' : ''}
+        <div class="c-art">
+          ${portrait(c, 'r-' + c.id, formIndexFor(c))}
+          ${locked ? `
+            <div class="lock-veil">
+              <div class="lock-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                Lv. ${c.unlock}
+              </div>
+            </div>` : ''}
+        </div>
+        <div class="c-info">
+          <div class="c-name">${c.name}</div>
+          <div class="c-title">${c.title}</div>
+          <div class="c-foot">
+            <div class="rar-tag" style="color:${c.rc}">${c.rarity}</div>
+            <div class="lv-tag">FORM ${['I','II','III'][formIndexFor(c)]}</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+$('#roster').addEventListener('click', (e) => {
+  const card = e.target.closest('.char');
+  if(!card) return;
+  const c = CHARACTERS.find(x => x.id === card.dataset.id);
+  if(c.unlock > state.level){
+    const toast = document.createElement('div');
+    toast.className = 'xp-toast';
+    toast.textContent = `Unlocks at Lv. ${c.unlock}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 1150);
+    return;
+  }
+  state.activeChar = c.id;
+  renderFighter(); renderRoster();
+  document.querySelector('.fighter-card').scrollIntoView({ behavior:'smooth', block:'center' });
+});
+
+/* ================= NIGHT / DAY ================= */
+function setMode(mode){
+  state.mode = mode;
+  document.body.dataset.mode = mode;
+  $('#mtNight').classList.toggle('active', mode === 'night');
+  $('#mtDay').classList.toggle('active', mode === 'day');
+  document.querySelectorAll('.ap-card').forEach(c => c.classList.toggle('active', c.dataset.mode === mode));
+  $('#metaTheme').setAttribute('content', mode === 'night' ? '#050308' : '#F4F1FA');
+}
+$('#modeToggle').addEventListener('click', () => setMode(state.mode === 'night' ? 'day' : 'night'));
+$('#appearance').addEventListener('click', (e) => {
+  const card = e.target.closest('.ap-card');
+  if(card) setMode(card.dataset.mode);
+});
+
+/* ================= GUIDED TIMER ================= */
+const RING_C = 2 * Math.PI * 96;
+const timer = { task:null, phase:'prep', round:1, remaining:0, total:0, running:false, iv:null };
+
+function fmt(s){ return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0'); }
+
+function openTimer(id){
+  const t = TASKS.find(x => x.id === id);
+  timer.task = t; timer.phase = 'prep'; timer.round = 1;
+  timer.total = 3; timer.remaining = 3; timer.running = false;
+
+  $('#tsName').textContent = t.name;
+  $('#timerSheet').classList.add('open');
+  renderDemo(t.id, 'prep');
+  renderTimer();
+  startTimer();
+}
+
+function renderTimer(){
+  const t = timer.task;
+  $('#tsTime').textContent = timer.phase === 'prep' ? String(timer.remaining) : fmt(timer.remaining);
+  $('#tsRing').classList.toggle('prep', timer.phase === 'prep');
+
+  if(timer.phase === 'prep'){
+    $('#tsPhase').textContent = `Get ready · Round 1 / ${t.rounds}`;
+    $('#tsHint').textContent = 'Watch the motion';
+  } else if(timer.phase === 'work'){
+    $('#tsPhase').textContent = `Work · Round ${timer.round} / ${t.rounds}`;
+    $('#tsHint').textContent = 'Push through';
+  } else {
+    $('#tsPhase').textContent = `Rest · Round ${timer.round} / ${t.rounds}`;
+    $('#tsHint').textContent = 'Breathe & recover';
+  }
+
+  const off = RING_C * (1 - timer.remaining / timer.total);
+  $('#ringFg').setAttribute('stroke-dasharray', RING_C.toFixed(1));
+  $('#ringFg').setAttribute('stroke-dashoffset', off.toFixed(1));
+
+  $('#tsRounds').innerHTML = Array.from({ length: t.rounds }, (_, i) =>
+    `<i class="${i < timer.round && timer.phase !== 'prep' ? 'on' : ''}"></i>`).join('');
+
+  $('#tsPlayIcon').innerHTML = timer.running
+    ? '<rect x="6" y="4.5" width="4.2" height="15" rx="1.6"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.6"/>'
+    : '<path d="M7 4.5 19.5 12 7 19.5z"/>';
+}
+
+function startTimer(){
+  clearInterval(timer.iv);
+  timer.running = true;
+  timer.iv = setInterval(() => {
+    timer.remaining -= 1;
+    if(timer.remaining <= 0){ nextPhase(); return; }
+    renderTimer();
+  }, 1000);
+  renderTimer();
+}
+function pauseTimer(){ clearInterval(timer.iv); timer.running = false; renderTimer(); }
+
+function nextPhase(){
+  const t = timer.task;
+  if(navigator.vibrate) navigator.vibrate(28);
+
+  if(timer.phase === 'prep'){
+    timer.phase = 'work';
+    timer.total = t.work; timer.remaining = t.work;
+    renderDemo(t.id, 'work');
+    renderTimer();
+    return;
+  }
+
+  if(timer.phase === 'work'){
+    if(timer.round >= t.rounds){
+      clearInterval(timer.iv);
+      timer.running = false;
+      if(!state.done.has(t.id)){
+        state.done.add(t.id);
+        addXP(t.xp, $('#tsTime'));
+        renderTasks();
+      }
+      $('#tsHint').textContent = 'Session complete';
+      $('#tsTime').textContent = 'DONE';
+      setTimeout(closeTimer, 1100);
+      return;
+    }
+    timer.phase = 'rest';
+    timer.total = t.rest; timer.remaining = t.rest;
+    renderDemo(t.id, 'rest');
+  } else {
+    timer.phase = 'work';
+    timer.round += 1;
+    timer.total = t.work; timer.remaining = t.work;
+    renderDemo(t.id, 'work');
+  }
+  renderTimer();
+}
+
+function closeTimer(){
+  clearInterval(timer.iv);
+  timer.running = false;
+  $('#timerSheet').classList.remove('open');
+}
+
+$('#tsPlay').addEventListener('click', () => { timer.running ? pauseTimer() : startTimer(); });
+$('#tsSkip').addEventListener('click', () => { timer.remaining = 0; nextPhase(); });
+$('#tsReset').addEventListener('click', () => {
+  const t = timer.task;
+  timer.phase = 'prep'; timer.round = 1;
+  timer.total = 3; timer.remaining = 3;
+  renderDemo(t.id, 'prep');
+  startTimer();
+});
+$('#tsClose').addEventListener('click', closeTimer);
+$('#timerSheet').addEventListener('click', (e) => {
+  if(e.target.id === 'timerSheet') closeTimer();
+});
+
+/* ================= MODAL ================= */
+$('#modalBtn').addEventListener('click', () => $('#modal').classList.remove('open'));
+
+/* ================= WEEK ================= */
+window.addEventListener('load', () => {
+  document.querySelectorAll('.wb i').forEach((bar, i) => {
+    setTimeout(() => bar.style.height = bar.dataset.h, 90 * i);
+  });
+});
+
+/* ================= INIT ================= */
+state.xpNeed = xpNeededFor(state.level);
+setMode('night');
+renderTasks();
+renderFighter();
+renderRoster();
+renderXP();
+</script>
+</body>
+</html>
